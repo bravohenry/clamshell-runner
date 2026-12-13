@@ -27,7 +27,7 @@ install_agent() {
 
 install_daemon() {
   echo "Installing keep-awake-on-ac as a root LaunchDaemon (sudo will ask for your password)."
-  sudo install -m 755 scripts/keep-awake-on-ac /usr/local/bin/keep-awake-on-ac
+  sudo install -m 755 -o root -g wheel scripts/keep-awake-on-ac /usr/local/bin/keep-awake-on-ac
   sudo install -m 644 -o root -g wheel "launchd/$DAEMON.plist" "/Library/LaunchDaemons/$DAEMON.plist"
   sudo launchctl bootout "system/$DAEMON" 2>/dev/null || true
   sudo launchctl bootstrap system "/Library/LaunchDaemons/$DAEMON.plist"

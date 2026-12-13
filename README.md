@@ -12,7 +12,10 @@ Keeping the Mac awake does not fix this. You also need a display, and that displ
 
 Two small launchd jobs:
 
-- **`virtual-display`** (LaunchAgent, runs in your login session) creates a 1920×1080 virtual display through the private `CGVirtualDisplay` API whenever no other display is online. As soon as a real display appears (an external monitor, or the built-in panel when you open the lid), it releases the virtual one. It checks every 3 seconds. It ignores the placeholder display (`unkn`/`virt`) that WindowServer adds when nothing else is connected.
+- **`virtual-display`** (LaunchAgent, runs in your login session) creates a 1920×1080 virtual display through the private `CGVirtualDisplay` API whenever no real display is awake. As soon as a real display is awake (an external monitor, or the built-in panel when you open the lid), it releases the virtual one. It checks every 3 seconds.
+  - Only awake, non-virtual displays count. It ignores the placeholder display (`unkn`/`virt`) that WindowServer adds when nothing else is connected, and every display with vendor ID `0x3456`: its own leftovers and DeskPad.
+  - A monitor that is connected but asleep does not count, so the virtual display comes up and screenshots keep working. With `displaysleep 0` (see below) an attached monitor never sleeps and this does not happen. With a non-zero `displaysleep`, expect the virtual display to appear each time the monitor goes to sleep, and macOS may move windows onto it.
+  - While the displays sleep, macOS keeps a released virtual display listed as online until they wake. On start and on `SIGTERM`/`SIGINT`, the tool declares brief user activity (like `caffeinate -u`) to wake the displays and drop such leftovers. A `SIGKILL`ed copy is cleaned up the same way by the next start.
 - **`keep-awake-on-ac`** (LaunchDaemon, runs as root) disables lid-closed sleep while on AC power with `pmset -a disablesleep 1`. On battery with the lid closed it puts the Mac to sleep right away, so it won't cook in a bag.
 
 Each part works on its own. You can install only the agent if you already keep the Mac awake another way.
@@ -69,7 +72,7 @@ With the lid closed and nothing attached it is the only display, so plain `scree
 ## Known limitations
 
 - `CGVirtualDisplay` is a **private API**. A macOS update can change or remove it without notice.
-- Tested only on **macOS 27.3** on a MacBook Pro (M1 Pro).
+- Tested only on **macOS 27.3** on a MacBook Pro (M1 Pro, MacBookPro18,1) and **macOS 27.0** on a MacBook Pro (M5 Pro, Mac17,8).
 - Switching between the virtual display and a monitor was tested with a second virtual display standing in for the monitor. **Plugging and unplugging a real monitor has not been tested yet.**
 - Detection polls every 3 seconds, because display reconfiguration callbacks never fire in a bare command-line process. Expect up to ~3 seconds with no display after you unplug a monitor.
 - The agent needs a logged-in GUI session. It does not run at the login window.
@@ -83,7 +86,7 @@ With the lid closed and nothing attached it is the only display, so plain `scree
 
 **安装**：`./install.sh`，只有 daemon 部分需要 sudo。装完后要手动做四件事：`sudo pmset -c displaysleep 0`、关掉显示器睡眠后的锁屏密码、手动解锁一次会话、给截图的应用开屏幕录制权限。
 
-**注意**：截图时不要写死屏幕编号或 displayID，虚拟屏每次重建 ID 都会变。目前只在 macOS 27.3 上测过，真实显示器插拔还没实测。
+**注意**：截图时不要写死屏幕编号或 displayID，虚拟屏每次重建 ID 都会变。目前在 macOS 27.3（M1 Pro）和 macOS 27.0（M5 Pro，Mac17,8）上测过，真实显示器插拔还没实测。只把醒着的非虚拟屏算作“有屏”：外接屏睡着时也会建虚拟屏，所以建议 `displaysleep 0`。显示器睡眠期间释放的虚拟屏会残留，程序启动和退出时会短暂唤醒显示器来清掉残留。
 
 ## License
 
