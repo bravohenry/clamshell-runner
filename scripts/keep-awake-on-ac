@@ -1,0 +1,14 @@
+#!/bin/sh
+# ------------------------------------------------------------------
+# keep-awake-on-ac: lid-closed sleep is disabled only while on AC.
+# On battery with the lid closed, sleep immediately.
+# ------------------------------------------------------------------
+while :; do
+  if pmset -g ps | grep -q "AC Power"; then want=1; else want=0; fi
+  have=$(pmset -g | awk '/SleepDisabled/{print $2}')
+  [ "$want" = "${have:-0}" ] || pmset -a disablesleep "$want"
+  if [ "$want" = 0 ] && ioreg -r -k AppleClamshellState -d 4 | grep -q '"AppleClamshellState" = Yes'; then
+    pmset sleepnow
+  fi
+  sleep 30
+done
