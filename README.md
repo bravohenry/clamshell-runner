@@ -1,5 +1,7 @@
 # clamshell-runner
 
+> **Archived.** Use [KeepScreen](https://github.com/wenhaoqiasd/KeepScreen) instead, a menu bar app that builds on this work. 本仓库已归档，请改用 KeepScreen。
+
 Run a MacBook with the lid closed and no monitor attached as a headless machine that still has a working screen, so screenshots and GUI browsers keep working.
 
 ## The problem
